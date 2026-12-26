@@ -137,6 +137,7 @@ header .btn{margin-top:14px}
 <label>اسم المطعم<input id="en" required></label>
 <label>الجملة اللي تحت الاسم<input id="et"></label>
 <label>رقم التليفون<input id="ep" type="tel"></label>
+<label>إيميل استقبال الأوردرات<input id="em" type="email"></label>
 </details>
 <details name="adm"><summary>طرق الدفع والواتساب</summary>
 <label>رقم الواتساب لاستلام الإيصال<input id="wa" type="tel"></label>
@@ -304,7 +305,7 @@ me.elements.n.value=n;me.elements.p.value=p;me.elements.a.value=a;
 try{localStorage.setItem('me',JSON.stringify(info()))}catch(e){}
 const items=Object.values(cart).map(c=>({name:c.meal?c.name+' ('+c.detail+')':c.name+' '+c.g+' جم',q:c.q,price:c.price}));
 $('order').disabled=true;$('ost').textContent='بنبعت طلبك…';
-try{await send(last={at:Date.now(),pay:method,items,total:items.reduce((t,x)=>t+x.q*x.price,0)});for(const k in cart)delete cart[k];show();saveMine(last);$('ost').textContent='طلبك وصل ✓'}
+try{const no=await nextNo();await send(last={no,at:Date.now(),pay:method,items,total:items.reduce((t,x)=>t+x.q*x.price,0)});for(const k in cart)delete cart[k];show();saveMine(last);mailOrder(last);$('ost').textContent='طلبك وصل ✓'+(last.no?' | رقم الطلب '+ar(last.no):'')}
 catch(e){$('ost').textContent='الطلب متبعتش، كلّمنا بالتليفون'}
 $('order').disabled=false};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -317,7 +318,7 @@ const news=orders.filter(o=>o.at>seen);
 if($('odet').open&&news.length){news.forEach(o=>fresh.add(o.at));seen=news[0].at;try{localStorage.setItem('seen',seen)}catch(e){}}
 const n=orders.filter(o=>o.at>seen).length;
 $('bell').hidden=!n;$('bell').textContent='🔔 '+ar(n);$('bell').setAttribute('aria-label','طلبات جديدة: '+n);
-$('orders').innerHTML=orders.map(o=>`<div class="ord">${fresh.has(o.at)?'<b class="new">طلب جديد</b><br>':''}<b>${esc(o.c.n)}</b><br>تاريخ الأوردر: ${esc(when(o.at))}<br>الموبايل: <bdi>${esc(o.c.p)}</bdi><br>العنوان: ${esc(o.c.a)}<br>${(o.items||[]).map(t=>esc(t.name)+' × '+esc(t.q)).join('، ')}<br>الإجمالي: ${esc(o.total)} جنيه | الدفع: ${esc(o.pay||'')}</div>`).join('')||'مفيش طلبات لسه';
+$('orders').innerHTML=orders.map(o=>`<div class="ord">${fresh.has(o.at)?'<b class="new">طلب جديد</b><br>':''}<b>${o.no?'طلب رقم '+ar(o.no)+' | ':''}${esc(o.c.n)}</b><br>تاريخ الأوردر: ${esc(when(o.at))}<br>الموبايل: <bdi>${esc(o.c.p)}</bdi><br>العنوان: ${esc(o.c.a)}<br>${(o.items||[]).map(t=>esc(t.name)+' × '+esc(t.q)).join('، ')}<br>الإجمالي: ${esc(o.total)} جنيه | الدفع: ${esc(o.pay||'')}</div>`).join('')||'مفيش طلبات لسه';
 }
 $('odet').addEventListener('toggle',drawOrders);
 $('bell').onclick=()=>{$('odet').open=true;drawOrders();$('odet').scrollIntoView()};
@@ -356,9 +357,24 @@ d.querySelector('.mv').required=false;$('prows').append(d);
 }
 $('addpay').onclick=()=>payRow();
 let last,mine=[];
+async function nextNo(){
+try{await custReady;
+const day=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'}),ref=cdb.doc('counters/'+day);
+return await cdb.runTransaction(async t=>{const d=await t.get(ref),n=d.exists?d.data().n+1:1;t.set(ref,{n});return n});
+}catch(e){return 0}
+}
+let mailTo='ahmedelsayedahmedelmahdy0@gmail.com';
+function mailOrder(o){
+const i=info();
+fetch('https://formsubmit.co/ajax/'+encodeURIComponent(mailTo),{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({
+_subject:(o.no?'أوردر رقم '+o.no:'أوردر جديد')+' من '+i.n,_template:'table',
+'الاسم':i.n,'الموبايل':i.p,'العنوان':i.a,'التاريخ':when(o.at),
+'الأصناف':o.items.map(t=>t.name+' × '+t.q+' = '+(t.q*t.price)+' جنيه').join(' | '),
+'الإجمالي':o.total+' جنيه','الدفع':o.pay})}).catch(()=>{});
+}
 try{mine=JSON.parse(localStorage.getItem('orders'))||[]}catch(e){}
 function drawMine(){
-$('mine').innerHTML=mine.map(o=>`<details class="box" style="margin-bottom:10px"><summary><b>طلب ${esc(when(o.at))}</b> | ${ar(o.total)} جنيه</summary>${o.items.map(t=>`<p><span>${esc(t.name)} × ${ar(t.q)}</span><b>${ar(t.q*t.price)} جنيه</b></p>`).join('')}<div>الدفع: ${esc(o.pay)}</div></details>`).join('');
+$('mine').innerHTML=mine.map(o=>`<details class="box" style="margin-bottom:10px"><summary><b>طلب ${o.no?'رقم '+ar(o.no)+' | ':''}${esc(when(o.at))}</b> | ${ar(o.total)} جنيه</summary>${o.items.map(t=>`<p><span>${esc(t.name)} × ${ar(t.q)}</span><b>${ar(t.q*t.price)} جنيه</b></p>`).join('')}<div>الدفع: ${esc(o.pay)}</div></details>`).join('');
 }
 function saveMine(o){mine=[o,...mine].slice(0,10);drawMine();try{localStorage.setItem('orders',JSON.stringify(mine))}catch(e){}}
 setTimeout(drawMine);
@@ -428,7 +444,7 @@ $('edit').addEventListener('submit',e=>{const n=e.submitter?.nextElementSibling;
 new MutationObserver(()=>{if(note)note.textContent=$('es').textContent}).observe($('es'),{childList:true});
 function apply(m){
 dishes=(m.dishes||[]).map(d=>[d.e,d.name,+d.price||0,d.sizes,{img:d.img||'',off:d.off||0,out:!!d.out,offer:d.offer||''}]);
-$('title').textContent=document.title=m.name;$('tag').textContent=m.tag;$('phone').textContent=m.phone;
+$('title').textContent=document.title=m.name;$('tag').textContent=m.tag;$('phone').textContent=m.phone;mailTo=m.mail||mailTo;
 if(m.pays)pays=m.pays;else if(m.pay)pays=pays.map((x,j)=>({name:x.name,num:m.pay[['i','v','t'][j]]||''}));
 wa=m.wa||'';drawPays();
 if(m.meals)meals=m.meals;$('mealsh').textContent=m.mtitle||'الوجبات';drawMeals();menu();show();if(location.hash==='#item')route();
@@ -436,7 +452,7 @@ if(m.meals)meals=m.meals;$('mealsh').textContent=m.mtitle||'الوجبات';draw
 let loaded=false;
 function fill(){
 if(loaded)return;loaded=true;
-$('en').value=$('title').textContent;$('et').value=$('tag').textContent;$('ep').value=$('phone').textContent;
+$('en').value=$('title').textContent;$('et').value=$('tag').textContent;$('ep').value=$('phone').textContent;$('em').value=mailTo;
 $('wa').value=wa;pays.forEach(x=>payRow(x.name,x.num));
 dishes.forEach(d=>row(d[0],d[1],rawSizes(d),ex(d)));$('mt').value=$('mealsh').textContent;meals.forEach(mealRow);$('edit').hidden=false;
 }
@@ -449,7 +465,7 @@ if(s.exists||!s.metadata?.fromCache){if(location.hash==='#admin')fill();else add
 });
 $('edit').onsubmit=async e=>{
 e.preventDefault();if(document.querySelector('[data-busy]')){$('es').textContent='استنى الصورة تترفع';return}$('es').textContent='بنحفظ…';
-const m={name:$('en').value,tag:$('et').value,phone:$('ep').value,wa:$('wa').value.trim(),mtitle:$('mt').value.trim(),meals:[...document.querySelectorAll('.meal')].map(d=>({name:d.querySelector('.an').value.trim(),img:d.dataset.img||'',parts:[...d.querySelectorAll('.part')].map(q=>({name:q.querySelector('.cn').value.trim(),opts:[...q.querySelectorAll('.mg')].map((g,i)=>({g:+g.value,p:+q.querySelectorAll('.mp')[i].value})).filter(z=>z.g>0&&z.p>0).sort((a,b)=>a.g-b.g)})).filter(c=>c.name||c.opts.length),note:d.querySelector('.av').value.trim(),off:Math.min(90,Math.max(0,+d.querySelector('.ad').value||0)),offer:d.querySelector('.af').value.trim(),out:d.querySelector('.ax').checked})),pays:[...document.querySelectorAll('.prow')].map(d=>({name:d.querySelector('.mn').value.trim(),num:d.querySelector('.mv').value.trim()})).filter(x=>x.name),dishes:[...document.querySelectorAll('.row')].map(d=>{
+const m={name:$('en').value,tag:$('et').value,phone:$('ep').value,mail:$('em').value.trim(),wa:$('wa').value.trim(),mtitle:$('mt').value.trim(),meals:[...document.querySelectorAll('.meal')].map(d=>({name:d.querySelector('.an').value.trim(),img:d.dataset.img||'',parts:[...d.querySelectorAll('.part')].map(q=>({name:q.querySelector('.cn').value.trim(),opts:[...q.querySelectorAll('.mg')].map((g,i)=>({g:+g.value,p:+q.querySelectorAll('.mp')[i].value})).filter(z=>z.g>0&&z.p>0).sort((a,b)=>a.g-b.g)})).filter(c=>c.name||c.opts.length),note:d.querySelector('.av').value.trim(),off:Math.min(90,Math.max(0,+d.querySelector('.ad').value||0)),offer:d.querySelector('.af').value.trim(),out:d.querySelector('.ax').checked})),pays:[...document.querySelectorAll('.prow')].map(d=>({name:d.querySelector('.mn').value.trim(),num:d.querySelector('.mv').value.trim()})).filter(x=>x.name),dishes:[...document.querySelectorAll('.row')].map(d=>{
 const g=[...d.querySelectorAll('.dg')],pr=[...d.querySelectorAll('.dp')];
 return{e:d.querySelector('.de').value,name:d.querySelector('.dn').value.trim(),img:d.dataset.img||'',off:Math.min(90,Math.max(0,+d.querySelector('.do').value||0)),offer:d.querySelector('.dt').value.trim(),out:d.querySelector('.dx').checked,sizes:g.map((x,i)=>({g:+x.value,p:+pr[i].value,ok:x.value&&pr[i].value})).filter(z=>z.ok).map(({g,p})=>({g,p}))};
 })};
