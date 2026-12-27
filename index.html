@@ -135,6 +135,7 @@ header .btn{margin-top:14px}
 </form>
 <div id="panel" hidden>
 <button type="button" class="btn" id="logout">تسجيل خروج</button>
+<div class="box" id="visits" style="margin:12px 0">الزوار: بنحمّل…</div>
 <form id="edit" novalidate hidden>
 <details name="adm"><summary>البيانات الأساسية</summary>
 <label>اسم المطعم<input id="en" required></label>
@@ -371,6 +372,21 @@ d.querySelector('.mv').required=false;$('prows').append(d);
 }
 $('addpay').onclick=()=>payRow();
 let last,mine=[];
+const vday=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'});
+async function countVisit(){
+try{
+if(location.hash==='#admin'||localStorage.getItem('adm')&&localStorage.getItem('adm')!=='null'||localStorage.getItem('visit')===vday())return;
+if(!await custReady)return;
+for(const id of ['visits','v-'+vday()]){const ref=cdb.doc('counters/'+id);await cdb.runTransaction(async t=>{const d=await t.get(ref);t.set(ref,{n:d.exists?d.data().n+1:1})})}
+localStorage.setItem('visit',vday());
+}catch(e){}
+}
+setTimeout(countVisit);
+async function showVisits(){
+try{const[a,b]=await Promise.all(['v-'+vday(),'visits'].map(id=>adb.doc('counters/'+id).get()));
+const n=d=>(d.exists?d.data().n:0).toLocaleString('ar-EG');$('visits').textContent='زوار النهارده: '+n(a)+' | إجمالي الزيارات: '+n(b)}
+catch(e){$('visits').textContent='مقدرناش نجيب عدد الزوار'}
+}
 $('list').addEventListener('click',async e=>{
 const b=e.target.closest('.c-save,.c-del,.c-edit');if(!b)return;
 if(b.classList.contains('c-edit')){const c=b.closest('.cust');c.querySelectorAll('input').forEach(i=>i.readOnly=false);c.querySelector('.c-save').hidden=false;b.hidden=true;c.querySelector('.c-n').focus();return}
@@ -547,7 +563,7 @@ if(busy)return;await authReady;
 const ok=!!(valid()&&aauth.currentUser);
 if(!ok&&aauth.currentUser){sess=null;keep();await aauth.signOut()}
 if(ok&&!document.hidden){sess.seen=Date.now();keep()}
-if(ok!==open_){open_=window.authed=ok;if(ok){admin();loadUsers()}}
+if(ok!==open_){open_=window.authed=ok;if(ok){admin();loadUsers();showVisits()}}
 $('login').hidden=ok;$('panel').hidden=!ok;
 }
 $('login').onsubmit=async e=>{
