@@ -342,7 +342,7 @@ const c=await ready,el=$('list'),no=()=>el.textContent='الصفحة دي للأ
 if(!c)return no();
 c.db.collection('customers').onSnapshot(s=>{
 const all=s.docs.map(d=>({...d.data(),_id:d.id})).sort((a,b)=>b.joined-a.joined);
-if(!el.contains(document.activeElement))el.innerHTML=all.map(x=>`<div class="part cust" data-id="${esc(x._id)}"><label>الاسم<input class="c-n" value="${esc(x.n)}"></label><label>الموبايل<input class="c-p" type="tel" value="${esc(x.p)}"></label><label>العنوان<input class="c-a" value="${esc(x.a)}"></label><div>اتسجل: ${esc(when(x.joined))}</div><button type="button" class="btn c-save">احفظ البيانات</button> <button type="button" class="btn c-del">امسح الحساب</button><div role="status"></div></div>`).join('')||'مفيش حسابات لسه';
+if(!el.contains(document.activeElement))el.innerHTML=all.map(x=>`<div class="part cust" data-id="${esc(x._id)}"><label>الاسم<input readonly class="c-n" value="${esc(x.n)}"></label><label>الموبايل<input readonly class="c-p" type="tel" value="${esc(x.p)}"></label><label>العنوان<input readonly class="c-a" value="${esc(x.a)}"></label><div>اتسجل: ${esc(when(x.joined))}</div><button type="button" class="btn c-edit">تعديل</button> <button type="button" class="btn c-save" hidden>احفظ البيانات</button> <button type="button" class="btn c-del">امسح الحساب</button><div role="status"></div></div>`).join('')||'مفيش حسابات لسه';
 orders=all.flatMap(x=>(x.orders||[]).map(o=>({...o,c:x}))).sort((a,b)=>b.at-a.at);drawOrders();
 },no);
 }
@@ -372,7 +372,8 @@ d.querySelector('.mv').required=false;$('prows').append(d);
 $('addpay').onclick=()=>payRow();
 let last,mine=[];
 $('list').addEventListener('click',async e=>{
-const b=e.target.closest('.c-save,.c-del');if(!b)return;
+const b=e.target.closest('.c-save,.c-del,.c-edit');if(!b)return;
+if(b.classList.contains('c-edit')){const c=b.closest('.cust');c.querySelectorAll('input').forEach(i=>i.readOnly=false);c.querySelector('.c-save').hidden=false;b.hidden=true;c.querySelector('.c-n').focus();return}
 const box=b.closest('.cust'),ref=adb.doc('customers/'+box.dataset.id),msg=box.querySelector('[role=status]'),v=c=>box.querySelector(c).value.trim();
 if(b.classList.contains('c-del')&&b.textContent!=='دوس تاني للتأكيد'){b.textContent='دوس تاني للتأكيد';msg.textContent='هيتمسح الحساب وكل طلباته';return}
 b.blur();
@@ -559,15 +560,35 @@ sess={at:Date.now(),seen:Date.now()};keep();$('lm').textContent='';$('lp').value
 busy=false;gate();
 };
 $('logout').onclick=()=>{sess=null;keep();gate()};
+async function makeAdmin(u,p){
+const second=firebase.initializeApp(CFG,'new'+Date.now());
+try{await second.auth().setPersistence('none');
+const c=await second.auth().createUserWithEmailAndPassword(mail(u),p);
+await adb.doc('admins/'+c.user.uid).set({u});}finally{await second.delete()}
+}
+const okName=u=>/^[a-z0-9._-]{3,}$/i.test(u);
 function adminRow(a){
-const d=document.createElement('div');d.className='part';d.textContent=a.u+' ';
-const x=document.createElement('button');x.type='button';x.className='btn';x.textContent='امسح المستخدم';
-x.onclick=()=>adb.doc('admins/'+a.id).delete().then(loadUsers,()=>$('um').textContent='متمسحش');
-d.append(x);$('urows').append(d);
+const d=document.createElement('details'),t=document.createElement('summary'),msg=document.createElement('p');
+const self=aauth.currentUser&&mail(a.u)===aauth.currentUser.email;
+t.textContent=a.u+(self?' (أنا)':'');d.append(t);msg.setAttribute('role','status');
+const btn=(text,fn)=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=text;b.onclick=fn;d.append(b,' ')};
+if(self){
+const p=field('sp','','كلمة سر جديدة','password');p.autocomplete='new-password';d.append(lab(p,'كلمة سر جديدة (8 على الأقل)'));
+btn('احفظ كلمة السر',async()=>{if(p.value.length<8){msg.textContent='8 حروف على الأقل';return}
+try{await aauth.currentUser.updatePassword(p.value);p.value='';msg.textContent='اتغيرت ✓'}catch(e){msg.textContent='اخرج وادخل تاني وجرّب'}});
+}else if(!a.id){d.append('الحساب الأساسي، صاحبه بس اللي يغير كلمة السر');
+}else{
+const u=field('su','','يوزر جديد'),p=field('sp','','كلمة سر جديدة','password');u.autocapitalize='none';p.autocomplete='new-password';
+d.append(lab(u,'يوزر جديد'),lab(p,'كلمة سر جديدة (8 على الأقل)'));
+btn('احفظ التغيير',async()=>{if(!okName(u.value.trim())||p.value.length<8){msg.textContent='راجع اليوزر وكلمة السر';return}
+msg.textContent='بنحفظ…';try{await makeAdmin(u.value.trim(),p.value);await adb.doc('admins/'+a.id).delete();await loadUsers()}catch(e){msg.textContent='متحفظش، اختار يوزر جديد مستخدمش قبل كده'}});
+btn('امسح المستخدم',()=>adb.doc('admins/'+a.id).delete().then(loadUsers,()=>msg.textContent='متمسحش'));
+}
+d.append(msg);$('urows').append(d);
 }
 async function loadUsers(){
 try{admins=(await adb.collection('admins').get()).docs.map(d=>({id:d.id,u:d.data().u}))}catch(e){return}
-$('urows').textContent='';admins.forEach(adminRow);
+$('urows').textContent='';[{u:'Ahmed222'},...admins].forEach(adminRow);
 }
 function newRow(){
 const d=document.createElement('div');d.className='part urow';
@@ -575,20 +596,14 @@ const u=field('uu','','اليوزر نيم'),p=field('up','','كلمة السر'
 d.append(lab(u,'يوزر جديد (حروف إنجليزي وأرقام)'),lab(p,'كلمة السر (8 على الأقل)'));$('urows').append(d);
 }
 $('adduser').onclick=newRow;
-const mine_=document.createElement('label'),np=document.createElement('input');np.type='password';np.autocomplete='new-password';
-mine_.append('كلمة سر جديدة لحسابي أنا (اختياري)',np);$('urows').after(mine_);
 $('saveusers').onclick=async()=>{
 if(!valid())return gate();
 $('um').textContent='بنحفظ…';
 try{
-if(np.value){await aauth.currentUser.updatePassword(np.value);np.value=''}
 for(const d of document.querySelectorAll('.urow')){
 const u=d.querySelector('.uu').value.trim(),p=d.querySelector('.up').value;
 if(!/^[a-z0-9._-]{3,}$/i.test(u)||p.length<8){$('um').textContent='راجع اليوزر وكلمة السر';return}
-const second=firebase.initializeApp(CFG,'new'+Date.now());
-await second.auth().setPersistence('none');
-const c=await second.auth().createUserWithEmailAndPassword(mail(u),p);
-await adb.doc('admins/'+c.user.uid).set({u});await second.delete();d.remove();
+await makeAdmin(u,p);d.remove();
 }
 await loadUsers();$('um').textContent='اتحفظ ✓';
 }catch(x){$('um').textContent='متحفظش، ممكن اليوزر مستخدم قبل كده'}
