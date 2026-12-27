@@ -342,7 +342,7 @@ const c=await ready,el=$('list'),no=()=>el.textContent='الصفحة دي للأ
 if(!c)return no();
 c.db.collection('customers').onSnapshot(s=>{
 const all=s.docs.map(d=>({...d.data(),_id:d.id})).sort((a,b)=>b.joined-a.joined);
-el.innerHTML=all.map(x=>`<h3>${esc(x.n)}</h3><div>الموبايل: <bdi>${esc(x.p)}</bdi></div><div>العنوان: ${esc(x.a)}</div><div>اتسجل: ${esc(when(x.joined))}</div>`).join('<hr>')||'مفيش حسابات لسه';
+if(!el.contains(document.activeElement))el.innerHTML=all.map(x=>`<div class="part cust" data-id="${esc(x._id)}"><label>الاسم<input class="c-n" value="${esc(x.n)}"></label><label>الموبايل<input class="c-p" type="tel" value="${esc(x.p)}"></label><label>العنوان<input class="c-a" value="${esc(x.a)}"></label><div>اتسجل: ${esc(when(x.joined))}</div><button type="button" class="btn c-save">احفظ البيانات</button> <button type="button" class="btn c-del">امسح الحساب</button><div role="status"></div></div>`).join('')||'مفيش حسابات لسه';
 orders=all.flatMap(x=>(x.orders||[]).map(o=>({...o,c:x}))).sort((a,b)=>b.at-a.at);drawOrders();
 },no);
 }
@@ -371,6 +371,14 @@ d.querySelector('.mv').required=false;$('prows').append(d);
 }
 $('addpay').onclick=()=>payRow();
 let last,mine=[];
+$('list').addEventListener('click',async e=>{
+const b=e.target.closest('.c-save,.c-del');if(!b)return;
+const box=b.closest('.cust'),ref=adb.doc('customers/'+box.dataset.id),msg=box.querySelector('[role=status]'),v=c=>box.querySelector(c).value.trim();
+if(b.classList.contains('c-del')&&b.textContent!=='دوس تاني للتأكيد'){b.textContent='دوس تاني للتأكيد';msg.textContent='هيتمسح الحساب وكل طلباته';return}
+b.blur();
+try{if(b.classList.contains('c-del'))await ref.delete();else{await ref.update({n:v('.c-n'),p:v('.c-p'),a:v('.c-a')});msg.textContent='اتحفظ ✓'}}
+catch(x){msg.textContent='متحفظش، جرّب تاني'}
+});
 var cfg={fee:25,open:true,from:'',to:'',cps:''};
 const STAGES=['استلمنا طلبك','طلبك بيتجهز','خرج للتوصيل','وصل بالهنا والشفا'];
 const cairo=()=>new Date().toLocaleTimeString('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit'});
