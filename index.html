@@ -318,7 +318,7 @@ const news=orders.filter(o=>o.at>seen);
 if($('odet').open&&news.length){news.forEach(o=>fresh.add(o.at));seen=news[0].at;try{localStorage.setItem('seen',seen)}catch(e){}}
 const n=orders.filter(o=>o.at>seen).length;
 $('bell').hidden=!n;$('bell').textContent='🔔 '+ar(n);$('bell').setAttribute('aria-label','طلبات جديدة: '+n);
-$('orders').innerHTML=orders.map(o=>`<div class="ord">${fresh.has(o.at)?'<b class="new">طلب جديد</b><br>':''}<b>${o.no?'طلب رقم '+ar(o.no)+' | ':''}${esc(o.c.n)}</b><br>تاريخ الأوردر: ${esc(when(o.at))}<br>الموبايل: <bdi>${esc(o.c.p)}</bdi><br>العنوان: ${esc(o.c.a)}<br>${(o.items||[]).map(t=>esc(t.name)+' × '+esc(t.q)).join('، ')}<br>الإجمالي: ${esc(o.total)} جنيه | الدفع: ${esc(o.pay||'')}</div>`).join('')||'مفيش طلبات لسه';
+$('orders').innerHTML=orders.map(o=>`<div class="ord">${fresh.has(o.at)?'<b class="new">طلب جديد</b><br>':''}<b>${o.no?'طلب رقم '+ar(o.no)+' | ':''}${esc(o.c.n)}</b><br>تاريخ الأوردر: ${esc(when(o.at))}<br>الموبايل: <bdi>${esc(o.c.p)}</bdi><br>العنوان: ${esc(o.c.a)}<br>${(o.items||[]).map(t=>esc(t.name)+' × '+esc(t.q)).join('، ')}<br>الإجمالي: ${esc(o.total)} جنيه | الدفع: ${esc(o.pay||'')}<br><a class="btn" target="_blank" rel="noopener" href="${waOrder(o)}">ابعت التفاصيل على واتساب</a> ${o.ok?'<b>✅ الدفع متأكد</b>':`<button type="button" class="btn okb" data-id="${esc(o.c._id)}" data-at="${esc(o.at)}">تأكيد الدفع</button>`}</div>`).join('')||'مفيش طلبات لسه';
 }
 $('odet').addEventListener('toggle',drawOrders);
 $('bell').onclick=()=>{$('odet').open=true;drawOrders();$('odet').scrollIntoView()};
@@ -327,7 +327,7 @@ if(!window.authed||watching)return;watching=true;
 const c=await ready,el=$('list'),no=()=>el.textContent='الصفحة دي للأدمن بس';
 if(!c)return no();
 c.db.collection('customers').onSnapshot(s=>{
-const all=s.docs.map(d=>d.data()).sort((a,b)=>b.joined-a.joined);
+const all=s.docs.map(d=>({...d.data(),_id:d.id})).sort((a,b)=>b.joined-a.joined);
 el.innerHTML=all.map(x=>`<h3>${esc(x.n)}</h3><div>الموبايل: <bdi>${esc(x.p)}</bdi></div><div>العنوان: ${esc(x.a)}</div><div>اتسجل: ${esc(when(x.joined))}</div>`).join('<hr>')||'مفيش حسابات لسه';
 orders=all.flatMap(x=>(x.orders||[]).map(o=>({...o,c:x}))).sort((a,b)=>b.at-a.at);drawOrders();
 },no);
@@ -357,6 +357,25 @@ d.querySelector('.mv').required=false;$('prows').append(d);
 }
 $('addpay').onclick=()=>payRow();
 let last,mine=[];
+$('orders').addEventListener('click',async e=>{
+const b=e.target.closest('.okb');if(!b)return;b.disabled=true;b.textContent='بنأكد…';
+const ref=adb.doc('customers/'+b.dataset.id),at=+b.dataset.at;
+try{await adb.runTransaction(async t=>{const d=await t.get(ref);t.update(ref,{orders:d.data().orders.map(o=>o.at===at?{...o,ok:true}:o)})})}
+catch(x){b.disabled=false;b.textContent='متأكدش، جرّب تاني'}
+});
+custReady.then(u=>{if(u)cdb.doc('customers/'+u.uid).onSnapshot(d=>{
+const done=new Set((d.data()?.orders||[]).filter(o=>o.ok).map(o=>o.at));
+if(!mine.some(o=>done.has(o.at)&&!o.ok))return;
+mine=mine.map(o=>done.has(o.at)?{...o,ok:true}:o);drawMine();
+try{localStorage.setItem('orders',JSON.stringify(mine))}catch(e){}
+},()=>{})});
+function waOrder(o){
+let d=String(o.c.p||'').replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/\D/g,'');
+if(d.startsWith('00'))d=d.slice(2);else if(d[0]==='0')d='2'+d;
+const num=pays.find(x=>x.name===o.pay)?.num;
+const text=['أهلاً '+o.c.n+'، معاك ماما بدر 🍲','تفاصيل طلبك'+(o.no?' رقم '+o.no:'')+':',...(o.items||[]).map(t=>'- '+t.name+' × '+t.q+' = '+(t.q*t.price)+' جنيه'),'مبلغ الدفع: '+o.total+' جنيه','طريقة الدفع: '+(o.pay||''),num?'حوّل على: '+num:'','من فضلك بعد الدفع أرسل صورة الإيصال لتأكيد الدفع.'].filter(Boolean).join('\n');
+return 'https://wa.me/'+d+'?text='+encodeURIComponent(text);
+}
 async function nextNo(){
 try{await custReady;
 const day=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'}),ref=cdb.doc('counters/'+day);
@@ -374,7 +393,7 @@ _subject:(o.no?'أوردر رقم '+o.no:'أوردر جديد')+' من '+i.n,_te
 }
 try{mine=JSON.parse(localStorage.getItem('orders'))||[]}catch(e){}
 function drawMine(){
-$('mine').innerHTML=mine.map(o=>`<details class="box" style="margin-bottom:10px"><summary><b>طلب ${o.no?'رقم '+ar(o.no)+' | ':''}${esc(when(o.at))}</b> | ${ar(o.total)} جنيه</summary>${o.items.map(t=>`<p><span>${esc(t.name)} × ${ar(t.q)}</span><b>${ar(t.q*t.price)} جنيه</b></p>`).join('')}<div>الدفع: ${esc(o.pay)}</div></details>`).join('');
+$('mine').innerHTML=mine.map(o=>`<details class="box" style="margin-bottom:10px"><summary><b>طلب ${o.no?'رقم '+ar(o.no)+' | ':''}${esc(when(o.at))}</b> | ${ar(o.total)} جنيه${o.ok?'<br><b>✅ تم تأكيد طلبك وحالياً بيتجهز</b>':''}</summary>${o.items.map(t=>`<p><span>${esc(t.name)} × ${ar(t.q)}</span><b>${ar(t.q*t.price)} جنيه</b></p>`).join('')}<div>الدفع: ${esc(o.pay)}</div></details>`).join('');
 }
 function saveMine(o){mine=[o,...mine].slice(0,10);drawMine();try{localStorage.setItem('orders',JSON.stringify(mine))}catch(e){}}
 setTimeout(drawMine);
