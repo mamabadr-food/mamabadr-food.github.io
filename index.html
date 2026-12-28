@@ -394,12 +394,12 @@ let last,mine=[];
 const latin=t=>t.replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/[٬,]/g,'');
 function drawPrep(){
 const paid=o=>o.ok||(payMap||{})[o.c._id+'_'+o.at]!==undefined;
-const active=orders.filter(o=>(o.st||0)<3),sure=active.filter(paid),grams={},count={};
+const active=orders.filter(o=>(o.st||0)<1),sure=active.filter(paid),grams={},count={};
 const add=(text,q)=>{const m=latin(text).match(/^(.*) (\d+) جم$/);if(m)grams[m[1]]=(grams[m[1]]||0)+m[2]*q;else count[text]=(count[text]||0)+q};
 sure.forEach(o=>(o.items||[]).forEach(t=>{const meal=t.name.match(/^.* \((.*)\)$/);if(meal)meal[1].split('، ').forEach(x=>add(x,+t.q));else add(t.name,+t.q)}));
 const line=(n,v)=>`<p style="display:flex;justify-content:space-between;gap:8px;margin:6px 0"><span>${esc(n)}</span><b>${v}</b></p>`;
 const rows=Object.entries(grams).map(([n,g])=>line(n,ar(g)+' جم'+(g>=1000?' ('+ar(g/1000)+' كيلو)':''))).join('')+Object.entries(count).map(([n,q])=>line(n,'× '+ar(q))).join('');
-$('prep').innerHTML=`<p style="margin:0 0 8px">طلبات مؤكدة لسه ما وصلتش: <b>${ar(sure.length)}</b> | مستنية تأكيد الدفع: <b>${ar(active.length-sure.length)}</b></p>`+(rows||'مفيش حاجة مطلوبة دلوقتي');
+$('prep').innerHTML=`<p style="margin:0 0 8px">طلبات مؤكدة لسه ما اتجهزتش: <b>${ar(sure.length)}</b> | مستنية تأكيد الدفع: <b>${ar(active.length-sure.length)}</b></p>`+(rows||'مفيش حاجة مطلوبة دلوقتي');
 }
 const PAY='https://mama-badr-pay.mamabadr.workers.dev';
 var payMap={},payOn=false;
@@ -513,7 +513,7 @@ el.disabled=true;const ref=adb.doc('customers/'+el.dataset.id),at=+el.dataset.at
 try{await adb.runTransaction(async t=>{const d=await t.get(ref);t.update(ref,{orders:d.data().orders.map(o=>o.at===at?{...o,...change(o)}:o)})})}
 catch(x){el.disabled=false;alert('متحفظش، جرّب تاني')}
 }
-$('orders').addEventListener('click',e=>{const b=e.target.closest('.okb');if(b)patch(b,o=>({ok:true,st:Math.max(o.st||0,1)}))});
+$('orders').addEventListener('click',e=>{const b=e.target.closest('.okb');if(b)patch(b,o=>({ok:true}))});
 $('orders').addEventListener('change',e=>{const b=e.target.closest('.stg');if(b)patch(b,()=>({st:+b.value}))});
 custReady.then(u=>{if(u)cdb.doc('customers/'+u.uid).onSnapshot(d=>{
 const fresh=new Map((d.data()?.orders||[]).map(o=>[o.at,o]));
