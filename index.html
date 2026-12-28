@@ -329,7 +329,7 @@ me.elements.n.value=n;me.elements.p.value=p;me.elements.a.value=a;
 try{localStorage.setItem('me',JSON.stringify(info()))}catch(e){}
 const items=Object.values(cart).map(c=>({name:c.meal?c.name+' ('+c.detail+')':c.name+' '+c.g+' جم',q:c.q,price:c.price}));
 $('order').disabled=true;$('ost').textContent='بنبعت طلبك…';
-try{const no=await nextNo();await send(last={no,at:Date.now(),pay:method,items,...bill(items.reduce((t,x)=>t+x.q*x.price,0)),note:$('note').value.trim()});for(const k in cart)delete cart[k];show();saveMine(last);mailOrder(last);$('ost').textContent='طلبك وصل ✓'+(last.no?' | رقم الطلب '+ar(last.no):'')}
+try{const no=await nextNo();await send(last={no,at:Date.now(),pay:method,items,...bill(items.reduce((t,x)=>t+x.q*x.price,0)),note:$('note').value.trim()});for(const k in cart)delete cart[k];show();saveMine(last);mailOrder(last);if(last.pay===CARD)startPay(last.at);$('ost').textContent='طلبك وصل ✓'+(last.no?' | رقم الطلب '+ar(last.no):'')}
 catch(e){$('ost').textContent='الطلب متبعتش، كلّمنا بالتليفون'}
 $('order').disabled=false};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -362,10 +362,12 @@ orders=all.flatMap(x=>(x.orders||[]).map(o=>({...o,c:x}))).sort((a,b)=>b.at-a.at
 },no);
 }
 addEventListener('hashchange',admin);admin();
+const CARD='كارت بنكي (أونلاين)';
 let method='',wa='',pays=['InstaPay','فودافون كاش','Telda'].map(name=>({name,num:''}));
 const blank='01X XXXX XXXX';
 function showPay(){
 const box=$('payto'),x=pays.find(y=>y.name===method);box.textContent='';
+if(method===CARD){box.textContent='أول ما تبعت الطلب هتتفتحلك صفحة الدفع الآمنة';return}
 if(!x){method='';return}
 const to=document.createElement('p');to.textContent='حوّل على: '+(x.num||blank);
 const rc=document.createElement('p');rc.textContent='ابعت الإيصال على واتساب: ';
@@ -375,7 +377,7 @@ rc.append(l);box.append(to,rc);
 }
 function drawPays(){
 const w=$('pays');w.textContent='';
-pays.forEach(x=>{const b=document.createElement('button');b.type='button';b.className='btn size';b.textContent=x.name;b.setAttribute('aria-pressed',x.name===method);b.onclick=()=>{method=x.name;drawPays()};w.append(b)});
+[...pays,{name:CARD}].forEach(x=>{const b=document.createElement('button');b.type='button';b.className='btn size';b.textContent=x.name;b.setAttribute('aria-pressed',x.name===method);b.onclick=()=>{method=x.name;drawPays()};w.append(b)});
 showPay();
 }
 function payRow(n='',v=''){
@@ -392,14 +394,16 @@ function listenPays(){
 if(payOn)return;payOn=true;
 adb.collection('payments').onSnapshot(q=>{payMap={};q.docs.forEach(d=>payMap[d.id]=d.data().cents);drawOrders()},()=>{payOn=false});
 }
+async function startPay(at){
+try{await custReady;
+const res=await fetch(PAY+'/pay',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:await cauth.currentUser.getIdToken(),at})});
+const d=await res.json();if(!d.url)throw new Error(d.error||res.status);
+location.href=d.url;return true;
+}catch(x){alert('الدفع متفتحش: '+x.message);return false}
+}
 $('mine').addEventListener('click',async e=>{
 const b=e.target.closest('.payb');if(!b)return;
-b.disabled=true;b.textContent='بنفتح صفحة الدفع…';
-try{await custReady;
-const res=await fetch(PAY+'/pay',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:await cauth.currentUser.getIdToken(),at:+b.dataset.at})});
-const d=await res.json();if(!d.url)throw new Error(d.error||res.status);
-location.href=d.url;
-}catch(x){b.disabled=false;b.textContent='ادفع بالكارت أونلاين';alert('الدفع متفتحش: '+x.message)}
+b.disabled=true;if(!await startPay(+b.dataset.at))b.disabled=false;
 });
 const watched=new Set();
 function watchPays(){
@@ -507,7 +511,7 @@ function waOrder(o){
 let d=String(o.c.p||'').replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/\D/g,'');
 if(d.startsWith('00'))d=d.slice(2);else if(d[0]==='0')d='2'+d;
 const num=pays.find(x=>x.name===o.pay)?.num;
-const text=['أهلاً '+o.c.n+'، معاك ماما بدر 🍲','تفاصيل طلبك'+(o.no?' رقم '+o.no:'')+':',...(o.items||[]).map(t=>'- '+t.name+' × '+t.q+' = '+(t.q*t.price)+' جنيه'),extra(o),'مبلغ الدفع: '+o.total+' جنيه','طريقة الدفع: '+(o.pay||''),num?'حوّل على: '+num:'','من فضلك بعد الدفع أرسل صورة الإيصال لتأكيد الدفع.'].filter(Boolean).join('\n');
+const text=['أهلاً '+o.c.n+'، معاك ماما بدر 🍲','تفاصيل طلبك'+(o.no?' رقم '+o.no:'')+':',...(o.items||[]).map(t=>'- '+t.name+' × '+t.q+' = '+(t.q*t.price)+' جنيه'),extra(o),'مبلغ الدفع: '+o.total+' جنيه','طريقة الدفع: '+(o.pay||''),num?'حوّل على: '+num:'',o.pay===CARD?'':'من فضلك بعد الدفع أرسل صورة الإيصال لتأكيد الدفع.'].filter(Boolean).join('\n');
 return 'https://wa.me/'+d+'?text='+encodeURIComponent(text);
 }
 async function nextNo(){
@@ -527,7 +531,7 @@ _subject:(o.no?'أوردر رقم '+o.no:'أوردر جديد')+' من '+i.n,_te
 }
 try{mine=JSON.parse(localStorage.getItem('orders'))||[]}catch(e){}
 function drawMine(){
-$('mine').innerHTML=mine.map(o=>`<details class="box" style="margin-bottom:10px"><summary><b>طلب ${o.no?'رقم '+ar(o.no)+' | ':''}${esc(when(o.at))}</b> | ${ar(o.total)} جنيه<br><b>${(o.ok||o.paid)&&(o.st||0)<2?'✅ تم تأكيد طلبك وحالياً بيتجهز':STAGES[o.st||0]}</b></summary>${o.items.map(t=>`<p><span>${esc(t.name)} × ${ar(t.q)}</span><b>${ar(t.q*t.price)} جنيه</b></p>`).join('')}<div>الدفع: ${esc(o.pay)}</div></details>${o.ok||o.paid?'':`<button type="button" class="btn payb" data-at="${esc(o.at)}" style="margin-bottom:12px">ادفع بالكارت أونلاين</button>`}`).join('');
+$('mine').innerHTML=mine.map(o=>`<details class="box" style="margin-bottom:10px"><summary><b>طلب ${o.no?'رقم '+ar(o.no)+' | ':''}${esc(when(o.at))}</b> | ${ar(o.total)} جنيه<br><b>${(o.ok||o.paid)&&(o.st||0)<2?'✅ تم تأكيد طلبك وحالياً بيتجهز':STAGES[o.st||0]}</b></summary>${o.items.map(t=>`<p><span>${esc(t.name)} × ${ar(t.q)}</span><b>${ar(t.q*t.price)} جنيه</b></p>`).join('')}<div>الدفع: ${esc(o.pay)}</div></details>${o.ok||o.paid||o.pay!==CARD?'':`<button type="button" class="btn payb" data-at="${esc(o.at)}" style="margin-bottom:12px">كمّل الدفع بالكارت</button>`}`).join('');
 }
 function saveMine(o){mine=[o,...mine].slice(0,10);drawMine();watchPays();try{localStorage.setItem('orders',JSON.stringify(mine))}catch(e){}}
 setTimeout(drawMine);
