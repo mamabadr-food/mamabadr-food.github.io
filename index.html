@@ -523,7 +523,7 @@ try{if(b.classList.contains('c-del'))await ref.delete();else{await ref.update({n
 catch(x){msg.textContent='متحفظش، جرّب تاني'}
 });
 var cfg={fee:25,open:true,from:'',to:'',cps:''};
-const STAGES=['استلمنا طلبك','طلبك بيتجهز','خرج للتوصيل','وصل بالهنا والشفا'];
+const STAGES=['استلمنا طلبك','طلبك جاهز للتسليم','خرج للتوصيل','وصل بالهنا والشفا'];
 const cairo=()=>new Date().toLocaleTimeString('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit'});
 function isOpen(){if(!cfg.open)return false;const{from:f,to:t}=cfg;if(!f||!t||f===t)return true;const n=cairo();return f<t?n>=f&&n<t:n>=f||n<t}
 const closedText=()=>'المطعم مقفول دلوقتي'+(cfg.open&&cfg.from?'، مواعيدنا من '+cfg.from+' لـ '+cfg.to:'');
@@ -573,7 +573,7 @@ _subject:(o.no?'أوردر رقم '+o.no:'أوردر جديد')+' من '+i.n,_te
 }
 try{mine=JSON.parse(localStorage.getItem('orders'))||[]}catch(e){}
 function drawMine(){
-$('mine').innerHTML=mine.map(o=>`<details class="box" style="margin-bottom:10px"><summary><b>طلب ${o.no?'رقم '+ar(o.no)+' | ':''}${esc(when(o.at))}</b> | ${ar(o.total)} جنيه<br><b>${(o.ok||o.paid)&&(o.st||0)<2?'✅ تم تأكيد طلبك وحالياً بيتجهز':STAGES[o.st||0]}</b></summary>${o.items.map(t=>`<p><span>${esc(t.name)} × ${ar(t.q)}</span><b>${ar(t.q*t.price)} جنيه</b></p>`).join('')}<div>الدفع: ${esc(o.pay)}</div></details>${o.ok||o.paid||o.pay!==CARD?'':`<button type="button" class="btn payb" data-at="${esc(o.at)}" style="margin-bottom:12px">كمّل الدفع بالكارت</button>`}`).join('');
+$('mine').innerHTML=mine.map(o=>`<details class="box" style="margin-bottom:10px"><summary><b>طلب ${o.no?'رقم '+ar(o.no)+' | ':''}${esc(when(o.at))}</b> | ${ar(o.total)} جنيه<br><b>${(o.ok||o.paid)&&(o.st||0)<1?'✅ تم تأكيد طلبك وحالياً بيتجهز':STAGES[o.st||0]}</b></summary>${o.items.map(t=>`<p><span>${esc(t.name)} × ${ar(t.q)}</span><b>${ar(t.q*t.price)} جنيه</b></p>`).join('')}<div>الدفع: ${esc(o.pay)}</div></details>${o.ok||o.paid||o.pay!==CARD?'':`<button type="button" class="btn payb" data-at="${esc(o.at)}" style="margin-bottom:12px">كمّل الدفع بالكارت</button>`}`).join('');
 }
 function saveMine(o){mine=[o,...mine].slice(0,10);drawMine();watchPays();try{localStorage.setItem('orders',JSON.stringify(mine))}catch(e){}}
 setTimeout(drawMine);
@@ -779,7 +779,7 @@ const name=aauth.currentUser?.email.split('@')[0]||'';
 $('who').textContent=name;
 $('ovprep').innerHTML=$('prep').innerHTML;
 const paid=o=>o.ok||(payMap||{})[o.c._id+'_'+o.at]!==undefined;
-const cols=[['جديدة','ابدأ التجهيز'],['قيد التحضير','سلّم للمندوب'],['مع المندوب','تم التوصيل']];
+const cols=[['قيد التحضير','جاهز'],['جاهز للتسليم','سلّم للمندوب'],['مع المندوب','وصل']];
 $('kan').innerHTML=cols.map(([t,btn],i)=>`<div class="col"><b>${t}</b>${orders.filter(o=>(o.st||0)===i).map(o=>`<div class="tk"><b>${o.no?'طلب #'+ar(o.no):'طلب'}</b><div>${esc(o.c.n)}</div><div>${(o.items||[]).map(x=>esc(x.name)+' × '+ar(x.q)).join('<br>')}</div><div>${ar(o.total)} ج.م ${paid(o)?'✅':'⏳'}</div><button type="button" class="btn adv" data-id="${esc(o.c._id)}" data-at="${esc(o.at)}" data-next="${i+1}">${btn}</button></div>`).join('')}</div>`).join('');
 const key=t=>new Date(t).toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'});
 const today=orders.filter(o=>key(o.at)===key(Date.now())),sum=today.reduce((n,o)=>n+(+o.total||0),0);
