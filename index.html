@@ -72,6 +72,27 @@ body.hasbg header,body.hasbg #v-home h2,body.hasbg #v-plate>h2,body.hasbg #v-acc
 body.hasbg header{margin-top:12px}
 .thumb{display:flex;align-items:center;gap:8px;margin-bottom:8px}.thumb img{width:90px;height:56px;object-fit:cover;border-radius:10px}
 .box input{width:100%;font:inherit;padding:8px 12px;border:2px solid var(--ink);border-radius:14px;margin-bottom:12px;background:var(--bg);color:var(--ink)}
+body.adm{--bg:#151821;--card:#212530;--ink:#eef0f4;--sun:#f09a30;--red:#f09a30;color-scheme:dark}
+body.adm .cloth{display:none}body.adm main{max-width:1100px}
+body.adm #v-admin .box,body.adm #v-admin details,body.adm .pan{background:var(--card);border:1px solid #333948;border-radius:14px;padding:12px;margin-bottom:12px}
+body.adm #v-admin .btn{background:#f09a30;color:#1b1204;border:0;box-shadow:none;border-radius:8px;font-size:1rem;margin:2px 0}
+body.adm input,body.adm select{border-color:#444b5c!important}
+#side{display:flex;gap:6px;overflow-x:auto;padding:8px 0;margin-bottom:8px}
+#side button{font:700 .95rem 'Baloo Bhaijaan 2',Tahoma,sans-serif;white-space:nowrap;background:#1c202a;color:#c7cbd6;border:0;border-radius:10px;padding:8px 14px;cursor:pointer;text-align:right}
+#side button[aria-current]{background:#3a2e22;color:#f09a30}
+#v-admin summary{display:none}#v-admin details.cust summary,#v-admin details details summary,#v-admin details.row summary,#rows summary,#mrows summary,#urows summary{display:list-item}
+.top{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+#osearch{flex:1;min-width:0;font:inherit;padding:6px 12px;border-radius:10px;border:1px solid;background:var(--card);color:var(--ink)}
+#kan{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;align-items:start}
+.col>b{display:block;text-align:center;border-radius:6px;background:#3a2e22;color:#f09a30;font-size:.85rem;margin-bottom:6px}
+.col:nth-child(2)>b{background:#1f3a2e;color:#4ecb8d}
+.tk{border:1px solid #333948;border-radius:10px;padding:6px;margin-bottom:6px;font-size:.85rem;overflow-wrap:anywhere}
+#v-admin .tk .btn{width:100%;font-size:.8rem;padding:4px}
+#stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+#stats .pan{margin:0}#stats b{display:block;font-size:1.2rem}#stats small{color:#9aa0ae}
+.two{display:grid;gap:0 12px}
+.hb{height:4px;background:#f09a30;border-radius:4px;margin-bottom:8px}
+@media(min-width:760px){#panel:not([hidden]){display:grid;grid-template-columns:200px 1fr;gap:0 16px;align-content:start}#side{grid-column:1;grid-row:1/span 30;flex-direction:column;align-self:start;position:sticky;top:8px}#panel>:not(#side){grid-column:2;min-width:0}.two{grid-template-columns:2fr 1fr}}
 </style>
 </head>
 <body>
@@ -140,6 +161,14 @@ body.hasbg header{margin-top:12px}
 <p id="lm" role="status"></p>
 </form>
 <div id="panel" hidden>
+<nav id="side" aria-label="أقسام لوحة التحكم"></nav>
+<div id="ov">
+<div class="top"><input id="osearch" type="search" placeholder="ابحث في الطلبات" aria-label="ابحث في الطلبات"><span id="who"></span></div>
+<div class="pan"><h3>المطلوب تجهيزه</h3><div id="ovprep"></div></div>
+<div class="pan"><h3>الطلبات الحية</h3><div id="kan"></div></div>
+<div id="stats"></div>
+<div class="two"><div class="pan"><h3>مبيعات اليوم (ج.م)</h3><div id="chart"></div></div><div class="pan"><h3>الأكثر مبيعاً</h3><div id="top"></div></div></div>
+</div>
 <button type="button" class="btn" id="logout">تسجيل خروج</button>
 <div class="box" id="visits" style="margin:12px 0">الزوار: بنحمّل…</div>
 <form id="edit" novalidate hidden>
@@ -307,7 +336,7 @@ g.appendChild(d);
 });
 }
 document.getElementById('clear').onclick=()=>{for(const k in cart)delete cart[k];show()};
-function route(){const h=location.hash.slice(1),v=['plate','account','admin'].includes(h)?h:h==='item'&&item()?'item':'home';document.querySelector('.bar').style.display=v==='admin'?'none':'';document.body.classList.toggle('home',v==='home');['home','plate','account','admin','item'].forEach((x,i)=>{document.getElementById('v-'+x).hidden=x!==v;const a=document.querySelectorAll('.bar a')[i];if(!a)return;x===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});if(h!=='menu')scrollTo(0,0)}
+function route(){const h=location.hash.slice(1),v=['plate','account','admin'].includes(h)?h:h==='item'&&item()?'item':'home';document.querySelector('.bar').style.display=v==='admin'?'none':'';document.body.classList.toggle('home',v==='home');document.body.classList.toggle('adm',v==='admin');['home','plate','account','admin','item'].forEach((x,i)=>{document.getElementById('v-'+x).hidden=x!==v;const a=document.querySelectorAll('.bar a')[i];if(!a)return;x===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});if(h!=='menu')scrollTo(0,0)}
 addEventListener('hashchange',route);route();show();
 const me=document.getElementById('me');
 try{const s=JSON.parse(localStorage.getItem('me'))||{};for(const k in s)me.elements[k].value=s[k]}catch(e){}
@@ -350,7 +379,7 @@ const today=orders.filter(o=>day(o.at)===day(Date.now())),count={};
 today.forEach(o=>(o.items||[]).forEach(t=>count[t.name]=(count[t.name]||0)+t.q));
 const top=Object.entries(count).sort((a,b)=>b[1]-a[1])[0];
 const report=`<div class="part"><b>تقرير النهارده</b><br>عدد الطلبات: ${ar(today.length)}<br>المبيعات: ${ar(today.reduce((n,o)=>n+(+o.total||0),0))} جنيه (منها توصيل ${ar(today.reduce((n,o)=>n+(+o.fee||0),0))})<br>أكتر صنف: ${top?esc(top[0]):'لسه مفيش'}</div>`;
-drawPrep();$('orders').innerHTML=report+orders.map(o=>`<div class="ord">${fresh.has(o.at)?'<b class="new">طلب جديد</b><br>':''}<b>${o.no?'طلب رقم '+ar(o.no)+' | ':''}${esc(o.c.n)}</b><br>تاريخ الأوردر: ${esc(when(o.at))}<br>الموبايل: <bdi>${esc(o.c.p)}</bdi><br>العنوان: ${esc(o.c.a)}<br>${(o.items||[]).map(t=>esc(t.name)+' × '+esc(t.q)).join('، ')}<br>${esc(extra(o))}<br>الإجمالي: ${esc(o.total)} جنيه | الدفع: ${esc(o.pay||'')}<br><a class="btn" target="_blank" rel="noopener" href="${waOrder(o)}">ابعت التفاصيل على واتساب</a> ${payMap[o.c._id+'_'+o.at]!==undefined?`<b>✅ مدفوع أونلاين ${ar(payMap[o.c._id+'_'+o.at]/100)} جنيه</b>${payMap[o.c._id+'_'+o.at]!==Math.round(o.total*100)?' <b class="new">⚠️ المبلغ مختلف عن الإجمالي</b>':''}`:o.ok?'<b>✅ الدفع متأكد</b>':`<button type="button" class="btn okb" data-id="${esc(o.c._id)}" data-at="${esc(o.at)}">تأكيد الدفع</button>`}<br>حالة الطلب: <select class="stg btn" aria-label="حالة الطلب" data-id="${esc(o.c._id)}" data-at="${esc(o.at)}">${STAGES.map((t,i)=>`<option value="${i}"${i===(o.st||0)?' selected':''}>${t}</option>`).join('')}</select></div>`).join('')||'مفيش طلبات لسه';
+drawPrep();drawOv();$('orders').innerHTML=report+orders.map(o=>`<div class="ord">${fresh.has(o.at)?'<b class="new">طلب جديد</b><br>':''}<b>${o.no?'طلب رقم '+ar(o.no)+' | ':''}${esc(o.c.n)}</b><br>تاريخ الأوردر: ${esc(when(o.at))}<br>الموبايل: <bdi>${esc(o.c.p)}</bdi><br>العنوان: ${esc(o.c.a)}<br>${(o.items||[]).map(t=>esc(t.name)+' × '+esc(t.q)).join('، ')}<br>${esc(extra(o))}<br>الإجمالي: ${esc(o.total)} جنيه | الدفع: ${esc(o.pay||'')}<br><a class="btn" target="_blank" rel="noopener" href="${waOrder(o)}">ابعت التفاصيل على واتساب</a> ${payMap[o.c._id+'_'+o.at]!==undefined?`<b>✅ مدفوع أونلاين ${ar(payMap[o.c._id+'_'+o.at]/100)} جنيه</b>${payMap[o.c._id+'_'+o.at]!==Math.round(o.total*100)?' <b class="new">⚠️ المبلغ مختلف عن الإجمالي</b>':''}`:o.ok?'<b>✅ الدفع متأكد</b>':`<button type="button" class="btn okb" data-id="${esc(o.c._id)}" data-at="${esc(o.at)}">تأكيد الدفع</button>`}<br>حالة الطلب: <select class="stg btn" aria-label="حالة الطلب" data-id="${esc(o.c._id)}" data-at="${esc(o.at)}">${STAGES.map((t,i)=>`<option value="${i}"${i===(o.st||0)?' selected':''}>${t}</option>`).join('')}</select></div>`).join('')||'مفيش طلبات لسه';
 }
 $('odet').addEventListener('toggle',drawOrders);
 $('bell').onclick=()=>{$('odet').open=true;drawOrders();$('odet').scrollIntoView()};
@@ -725,6 +754,44 @@ await loadUsers();$('um').textContent='اتحفظ ✓';
 setInterval(gate,15000);
 document.addEventListener('visibilitychange',gate);
 gate();
+
+const panel=$('panel'),secs=[...panel.querySelectorAll('details[name=adm]')];
+secs.forEach(d=>d.removeAttribute('name'));
+let cur=null;
+function show_(sec){
+cur=sec;
+$('ov').hidden=!!sec;$('visits').hidden=!!sec;
+secs.forEach(d=>{d.hidden=d!==sec;d.open=d===sec});
+$('edit').style.display=sec&&sec.closest('#edit')?'':'none';
+[...$('side').children].forEach(b=>b.sec===sec?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+}
+[[null,'نظرة عامة'],...secs.map(d=>[d,d.querySelector('summary').textContent])].forEach(([sec,name])=>{
+const b=document.createElement('button');b.type='button';b.textContent=name;b.sec=sec;b.onclick=()=>show_(sec);$('side').append(b);
+});
+const out=document.createElement('button');out.type='button';out.textContent='تسجيل خروج';out.onclick=()=>$('logout').click();$('side').append(out);$('logout').hidden=true;
+show_(null);
+$('bell').addEventListener('click',()=>show_($('odet')));
+$('osearch').oninput=e=>{const q=e.target.value.trim();if(q&&cur!==$('odet'))  {$('odet').hidden=false;$('odet').open=true}else if(!q&&cur!==$('odet')){$('odet').hidden=true;$('odet').open=false}
+document.querySelectorAll('#orders .ord').forEach(o=>o.hidden=!!q&&!latin(o.textContent).includes(latin(q)))};
+$('kan').addEventListener('click',e=>{const b=e.target.closest('.adv');if(b)patch(b,()=>({st:+b.dataset.next}))});
+function drawOv(){
+const name=aauth.currentUser?.email.split('@')[0]||'';
+$('who').textContent=name;
+$('ovprep').innerHTML=$('prep').innerHTML;
+const paid=o=>o.ok||(payMap||{})[o.c._id+'_'+o.at]!==undefined;
+const cols=[['جديدة','ابدأ التجهيز'],['قيد التحضير','سلّم للمندوب'],['مع المندوب','تم التوصيل']];
+$('kan').innerHTML=cols.map(([t,btn],i)=>`<div class="col"><b>${t}</b>${orders.filter(o=>(o.st||0)===i).map(o=>`<div class="tk"><b>${o.no?'طلب #'+ar(o.no):'طلب'}</b><div>${esc(o.c.n)}</div><div>${(o.items||[]).map(x=>esc(x.name)+' × '+ar(x.q)).join('<br>')}</div><div>${ar(o.total)} ج.م ${paid(o)?'✅':'⏳'}</div><button type="button" class="btn adv" data-id="${esc(o.c._id)}" data-at="${esc(o.at)}" data-next="${i+1}">${btn}</button></div>`).join('')}</div>`).join('');
+const key=t=>new Date(t).toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'});
+const today=orders.filter(o=>key(o.at)===key(Date.now())),sum=today.reduce((n,o)=>n+(+o.total||0),0);
+$('stats').innerHTML=[['مبيعات اليوم',ar(sum)+' ج.م'],['الطلبات الحية',ar(orders.filter(o=>(o.st||0)<3).length)],['متوسط الطلب',ar(today.length?Math.round(sum/today.length):0)+' ج.م']].map(([a,v])=>`<div class="pan"><small>${a}</small><b>${v}</b></div>`).join('');
+const bins=Array(12).fill(0);
+today.forEach(o=>{const h=+new Date(o.at).toLocaleTimeString('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',hourCycle:'h23'}).slice(0,2);bins[Math.floor(h/2)]+=+o.total||0});
+const max=Math.max(1,...bins),pts=bins.map((v,i)=>[20+i*28,100-v/max*85]);
+$('chart').innerHTML=`<svg viewBox="0 0 348 125" style="width:100%;direction:ltr" role="img" aria-label="مبيعات اليوم كل ساعتين"><polyline fill="none" stroke="#f09a30" stroke-width="2.5" points="${pts.join(' ')}"/>${pts.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="3" fill="#f09a30"/><text x="${x}" y="118" font-size="9" fill="#9aa0ae" text-anchor="middle">${i*2}</text>`).join('')}<text x="4" y="10" font-size="9" fill="#9aa0ae">${Math.round(max)}</text></svg>`;
+const count={};orders.forEach(o=>(o.items||[]).forEach(x=>{const n=x.name.replace(/ \d+ جم$| \(.*\)$/,'');count[n]=(count[n]||0)+(+x.q||0)}));
+const best=Object.entries(count).sort((a,b)=>b[1]-a[1]).slice(0,3);
+$('top').innerHTML=best.map(([n,q])=>`<div>${esc(n)} — ${ar(q)}</div><div class="hb" style="width:${q/best[0][1]*100}%"></div>`).join('')||'لسه مفيش طلبات';
+}
 </script>
 </body>
 </html>
