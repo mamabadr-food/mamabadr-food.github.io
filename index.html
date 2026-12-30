@@ -93,6 +93,12 @@ body.adm input,body.adm select{border-color:#444b5c!important}
 .two{display:grid;gap:0 12px}
 .hb{height:4px;background:#f09a30;border-radius:4px;margin-bottom:8px}
 @media(min-width:760px){#panel:not([hidden]){display:grid;grid-template-columns:200px 1fr;gap:0 16px;align-content:start}#side{grid-column:1;grid-row:1/span 30;flex-direction:column;align-self:start;position:sticky;top:8px}#panel>:not(#side){grid-column:2;min-width:0}.two{grid-template-columns:2fr 1fr}}
+#burger{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:10px;z-index:21;font-size:1.5rem;line-height:1;background:#f09a30;color:#1b1204;border:0;border-radius:10px;padding:8px 12px;cursor:pointer}
+body.adm #bell{right:auto;left:10px}body.adm #v-admin{padding-top:56px}
+#panel:not([hidden]){display:block}
+#side{display:none}
+#side.open{display:flex;flex-direction:column;position:fixed;top:0;bottom:0;right:0;width:240px;max-width:80%;overflow-y:auto;z-index:20;background:#1c202a;box-shadow:-8px 0 30px #0008;margin:0;padding:calc(64px + env(safe-area-inset-top,0px)) 10px calc(16px + env(safe-area-inset-bottom,0px))}
+#side button{flex:none}
 </style>
 </head>
 <body>
@@ -161,6 +167,7 @@ body.adm input,body.adm select{border-color:#444b5c!important}
 <p id="lm" role="status"></p>
 </form>
 <div id="panel" hidden>
+<button type="button" id="burger" aria-label="القايمة" aria-expanded="false">☰</button>
 <nav id="side" aria-label="أقسام لوحة التحكم"></nav>
 <div id="ov">
 <div class="top"><input id="osearch" type="search" placeholder="ابحث في الطلبات" aria-label="ابحث في الطلبات"><span id="who"></span></div>
@@ -770,6 +777,10 @@ const b=document.createElement('button');b.type='button';b.textContent=name;b.se
 });
 const out=document.createElement('button');out.type='button';out.textContent='تسجيل خروج';out.onclick=()=>$('logout').click();$('side').append(out);$('logout').hidden=true;
 show_(null);
+const burger=$('burger'),side=$('side');
+const menuOpen=v=>{side.classList.toggle('open',v);burger.setAttribute('aria-expanded',v);burger.textContent=v?'✕':'☰'};
+burger.onclick=()=>menuOpen(!side.classList.contains('open'));
+document.addEventListener('click',e=>{if(e.target.closest('#side button')||!e.target.closest('#side,#burger'))menuOpen(false)});
 $('bell').addEventListener('click',()=>show_($('odet')));
 $('osearch').oninput=e=>{const q=e.target.value.trim();if(q&&cur!==$('odet'))  {$('odet').hidden=false;$('odet').open=true}else if(!q&&cur!==$('odet')){$('odet').hidden=true;$('odet').open=false}
 document.querySelectorAll('#orders .ord').forEach(o=>o.hidden=!!q&&!latin(o.textContent).includes(latin(q)))};
@@ -780,7 +791,7 @@ $('who').textContent=name;
 $('ovprep').innerHTML=$('prep').innerHTML;
 const paid=o=>o.ok||(payMap||{})[o.c._id+'_'+o.at]!==undefined;
 const cols=[['قيد التحضير','جاهز'],['جاهز للتسليم','سلّم للمندوب'],['مع المندوب','وصل']];
-$('kan').innerHTML=cols.map(([t,btn],i)=>`<div class="col"><b>${t}</b>${orders.filter(o=>(o.st||0)===i).map(o=>`<div class="tk"><b>${o.no?'طلب #'+ar(o.no):'طلب'}</b><div>${esc(o.c.n)}</div><div>${(o.items||[]).map(x=>esc(x.name)+' × '+ar(x.q)).join('<br>')}</div><div>${ar(o.total)} ج.م ${paid(o)?'✅':'⏳'}</div><button type="button" class="btn adv" data-id="${esc(o.c._id)}" data-at="${esc(o.at)}" data-next="${i+1}">${btn}</button></div>`).join('')}</div>`).join('');
+$('kan').innerHTML=cols.map(([t,btn],i)=>`<div class="col"><b>${t}</b>${orders.filter(o=>(o.st||0)===i&&(i>0||paid(o))).map(o=>`<div class="tk"><b>${o.no?'طلب #'+ar(o.no):'طلب'}</b><div>${esc(o.c.n)}</div><div>${(o.items||[]).map(x=>esc(x.name)+' × '+ar(x.q)).join('<br>')}</div><div>${ar(o.total)} ج.م ${paid(o)?'✅':'⏳'}</div><button type="button" class="btn adv" data-id="${esc(o.c._id)}" data-at="${esc(o.at)}" data-next="${i+1}">${btn}</button></div>`).join('')}</div>`).join('');
 const key=t=>new Date(t).toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'});
 const today=orders.filter(o=>key(o.at)===key(Date.now())),sum=today.reduce((n,o)=>n+(+o.total||0),0);
 $('stats').innerHTML=[['مبيعات اليوم',ar(sum)+' ج.م'],['الطلبات الحية',ar(orders.filter(o=>(o.st||0)<3).length)],['متوسط الطلب',ar(today.length?Math.round(sum/today.length):0)+' ج.م']].map(([a,v])=>`<div class="pan"><small>${a}</small><b>${v}</b></div>`).join('');
