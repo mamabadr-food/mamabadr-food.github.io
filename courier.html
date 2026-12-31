@@ -1,0 +1,54 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#76101c"><title>مندوب ماما بدر</title>
+<style>*{box-sizing:border-box}body{margin:0;font-family:Tahoma,sans-serif;background:#fdf0e4;color:#4a1216}#sum{direction:rtl;width:max-content;margin-right:auto;background:#ffc43a;color:#4a1216;border-radius:12px;padding:2px 12px;font-size:1rem}#sum:empty{display:none}header{background:#76101c;color:#fff;padding:16px;text-align:center;font-size:1.3rem;font-weight:700}main{max-width:520px;margin:auto;padding:12px}
+.c{background:#fffaf6;border:1px solid #efd8c5;border-radius:16px;padding:14px;margin-bottom:12px;line-height:1.8}input,button,.b{font:inherit;border-radius:12px;padding:10px 14px}input{width:100%;border:1px solid #c9a;margin-bottom:10px}
+button,.b{background:#8e1220;color:#fff;border:0;text-decoration:none;display:inline-block;margin:4px 0;cursor:pointer}.done{width:100%;background:#1f7a4d;font-size:1.2rem}[hidden]{display:none}</style>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+</head><body><header>🛵 مندوب ماما بدر<div id="sum"></div></header><main>
+<form class="c" id="login" hidden><input id="u" placeholder="اليوزر" autocapitalize="none" required><input id="p" type="password" placeholder="كلمة السر" required><button id="go">دخول</button> <button type="button" id="mode">سجّل حساب جديد</button>
+<div id="reg" hidden><input id="first" placeholder="الاسم الأول"><input id="last" placeholder="الاسم الأخير"><input id="phone" type="tel" placeholder="رقم الموبايل"><label>صورتك الشخصية<input id="photo" type="file" accept="image/*"></label></div>
+<p id="m"></p></form><div class="c" id="wait" hidden></div>
+<div id="app" hidden><div id="list"></div><button id="out">تسجيل خروج</button></div></main>
+<script>
+const CFG={apiKey:"AIzaSyAOMyVGyaVHr7QwFRfCAb7xViEwXVWcios",authDomain:"mama-badr.firebaseapp.com",projectId:"mama-badr",storageBucket:"mama-badr.firebasestorage.app",messagingSenderId:"14464667449",appId:"1:14464667449:web:ea7c7a4ade42d65d28e2e8"};
+firebase.initializeApp(CFG,'courier');const app=firebase.app('courier'),db=app.firestore(),auth=app.auth();
+const $=i=>document.getElementById(i),esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const COD='الدفع عند الاستلام';
+let off=null;
+function watch(u){
+off=db.collection('deliveries').where('cid','==',u.uid).onSnapshot(q=>{const mineAll=q.docs.map(d=>({id:d.id,...d.data()})).filter(d=>d.cid===auth.currentUser.uid),list=mineAll.filter(d=>!d.done).sort((a,b)=>a.at-b.at);
+$('sum').textContent='إجمالي التحصيل: '+mineAll.filter(d=>d.done&&d.pay===COD&&!d.settled).reduce((n,d)=>n+(+d.total||0),0)+' جنيه';
+$('list').innerHTML=list.map(d=>{let ph=String(d.p).replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/\D/g,'');const wa=ph[0]==='0'?'2'+ph:ph;
+const map=d.loc?(+d.loc.lat)+','+(+d.loc.lng):encodeURIComponent(d.a);
+return `<div class="c"><b>${d.no?'طلب رقم '+esc(d.no):'طلب'} | ${esc(d.n)}</b><br>${esc(d.a)}<br>${esc(d.items)}<br><b>${d.pay===COD?'💵 مطلوب تحصيل '+esc(d.total)+' جنيه':d.paid?'✅ مدفوع':'⏳ '+esc(d.total)+' جنيه، الدفع لسه متأكدش'}</b><br><a class="b" href="tel:${ph}">📞 اتصال</a> <a class="b" target="_blank" rel="noopener" href="https://wa.me/${wa}">واتساب</a> <a class="b" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${map}">📍 الخريطة</a><button class="done" data-id="${esc(d.id)}">وصل ✓</button></div>`}).join('')||'<div class="c">مفيش طلبات للتوصيل دلوقتي</div>'},
+()=>$('list').innerHTML='<div class="c">الحساب ده مش حساب مندوب</div>');
+}
+let prof=null,signing=false;
+function stop(){if(off){off();off=null}$('sum').textContent=''}
+function enter(u){
+if(prof){prof();prof=null}stop();$('login').hidden=!!u;$('app').hidden=!u;$('wait').hidden=true;if(!u)return;
+prof=db.doc('couriers/'+u.uid).onSnapshot(d=>{stop();const ok=d.exists&&d.data().approved!==false;
+$('wait').hidden=ok;$('wait').textContent=d.exists?'حسابك اتسجل ومستني موافقة الإدارة':'الحساب ده مش حساب مندوب';$('list').hidden=!ok;if(ok)watch(u)});
+}
+auth.onAuthStateChanged(u=>{if(!signing)enter(u)});
+let isNew=false,photo='';
+$('mode').onclick=()=>{isNew=!isNew;$('reg').hidden=!isNew;$('go').textContent=isNew?'سجّل':'دخول';$('mode').textContent=isNew?'عندي حساب':'سجّل حساب جديد';$('m').textContent=''};
+$('photo').onchange=async()=>{try{const bm=await createImageBitmap($('photo').files[0]),z=Math.min(1,320/Math.max(bm.width,bm.height)),cv=document.createElement('canvas');cv.width=bm.width*z;cv.height=bm.height*z;cv.getContext('2d').drawImage(bm,0,0,cv.width,cv.height);photo=cv.toDataURL('image/jpeg',.7)}catch(e){photo='';$('m').textContent='الصورة متقرتش'}};
+$('login').onsubmit=async e=>{
+e.preventDefault();const user=$('u').value.trim().toLowerCase(),mail=user+'@mamabadr.app',pw=$('p').value;
+const first=$('first').value.trim(),last=$('last').value.trim(),phone=$('phone').value.trim();
+if(isNew&&(!/^[a-z0-9._-]{3,}$/.test(user)||pw.length<8||!first||!last||!phone||!photo)){$('m').textContent='اكمل كل البيانات والصورة. اليوزر إنجليزي وكلمة السر 8 على الأقل';return}
+$('m').textContent='استنى…';
+try{
+if(isNew){signing=true;const c=await auth.createUserWithEmailAndPassword(mail,pw);
+try{await db.doc('couriers/'+c.user.uid).set({u:user,first,last,phone,photo,approved:false})}catch(x){await c.user.delete();throw x}
+signing=false;enter(c.user)}
+else await auth.signInWithEmailAndPassword(mail,pw);
+$('m').textContent='';
+}catch(x){signing=false;$('m').textContent=isNew?'التسجيل فشل، جرّب يوزر تاني':'اليوزر أو كلمة السر غلط'}
+};
+$('out').onclick=()=>auth.signOut();
+$('list').onclick=e=>{const b=e.target.closest('.done');if(!b)return;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='دوس تاني للتأكيد';return}
+b.disabled=true;db.doc('deliveries/'+b.dataset.id).update({done:true,doneAt:Date.now()}).catch(()=>{b.disabled=false;b.textContent='متحفظش، جرّب تاني'})};
+</script></body></html>
