@@ -1059,7 +1059,7 @@ try{const d=await adb.doc('receipts/'+b.dataset.k).get(),dlg=document.createElem
 const im=document.createElement('img');im.src=d.data().img;im.alt='إيصال الدفع';const x=document.createElement('button');x.className='btn';x.textContent='قفل';x.onclick=()=>dlg.remove();
 dlg.append(im,x);document.body.append(dlg);dlg.showModal()}catch(x){alert('الإيصال متفتحش')}
 });
-var dmap=null,delivOn=false,drivers=[];const busyD=new Set();
+var dmap=null,delivOn=false,drivers=[],driversReady=false;const busyD=new Set();
 function listenDeliv(){
 loadDrivers();
 if(delivOn)return;delivOn=true;
@@ -1069,7 +1069,8 @@ function syncDeliv(){
 if(!dmap)return;
 orders.forEach(o=>{const id=o.c._id+'_'+o.at,d=dmap.get(id);if(busyD.has(id))return;
 let job;
-if(o.st===2&&!d)job=adb.doc('deliveries/'+id).set({at:o.at,no:o.no||0,n:o.c.n||'',p:o.c.p||'',a:o.c.a||'',loc:o.loc||null,items:(o.items||[]).map(t=>t.name+' × '+t.q).join('، '),total:o.total,pay:o.pay||'',cid:drivers.length===1?drivers[0].id:'',paid:o.pay!==COD&&!!(o.ok||(payMap||{})[id]!==undefined),done:false});
+if(o.st===3&&d&&!d.done)job=adb.doc('deliveries/'+id).update({done:true,doneAt:Date.now()});
+else if(o.st===2&&!d&&driversReady)job=adb.doc('deliveries/'+id).set({at:o.at,no:o.no||0,n:o.c.n||'',p:o.c.p||'',a:o.c.a||'',loc:o.loc||null,items:(o.items||[]).map(t=>t.name+' × '+t.q).join('، '),total:o.total,pay:o.pay||'',cid:drivers.length===1?drivers[0].id:'',paid:o.pay!==COD&&!!(o.ok||(payMap||{})[id]!==undefined),done:false});
 else if(d?.done&&(o.st||0)<3){const ref=adb.doc('customers/'+o.c._id);job=adb.runTransaction(async t=>{const c=await t.get(ref);t.update(ref,{orders:c.data().orders.map(x=>x.at===o.at?{...x,st:3}:x)})})}
 if(job){busyD.add(id);job.catch(()=>{}).then(()=>busyD.delete(id))}
 });
@@ -1077,7 +1078,7 @@ if(job){busyD.add(id);job.catch(()=>{}).then(()=>busyD.delete(id))}
 const line=(text,btn,fn)=>{const p=document.createElement('p'),b=document.createElement('button');b.type='button';b.className='btn';b.textContent=btn;b.onclick=fn;p.append(text+' ',b);return p};
 async function loadDrivers(){
 try{const q=await adb.collection('couriers').get(),w=$('drvs');w.textContent='';drivers=q.docs.map(d=>({id:d.id,u:d.data().u}));drawDeliv();syncDeliv();
-drivers=q.docs.filter(d=>d.data().approved!==false).map(d=>({id:d.id,u:[d.data().first,d.data().last].join(' ').trim()||d.data().u}));drawDeliv();syncDeliv();
+drivers=q.docs.filter(d=>d.data().approved!==false).map(d=>({id:d.id,u:[d.data().first,d.data().last].join(' ').trim()||d.data().u}));driversReady=true;drawDeliv();syncDeliv();
 q.docs.forEach(d=>{const x=d.data(),c=document.createElement('div');c.className='crow';
 c.innerHTML=`${x.photo?`<img src="${esc(x.photo)}" alt="صورة المندوب">`:''}<div><b>${esc([x.first,x.last].join(' ').trim()||x.u)}</b></div><div>الموبايل: <bdi>${esc(x.phone||'مش متسجل')}</bdi></div><div>اليوزر: ${esc(x.u)}</div>`;
 const act=(t,fn)=>{const k=document.createElement('button');k.type='button';k.className='btn';k.textContent=t;k.onclick=()=>fn().then(loadDrivers,()=>$('dmsg').textContent='متحفظش، جرّب تاني');c.append(k,' ')};
