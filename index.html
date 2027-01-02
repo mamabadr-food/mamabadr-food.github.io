@@ -263,6 +263,7 @@ body.shop .bar a[data-v=plate]{background:#fdf0e4;color:#7d0f1d;border-radius:16
 <h3>طريقة الدفع</h3>
 <div id="pays"></div>
 <div id="payto" role="status" style="margin:8px 0 14px"></div>
+<div id="prefbox" hidden style="margin:0 0 14px"><label>الرقم المرجعي للتحويل<input id="pref" inputmode="numeric" autocomplete="off"></label></div>
 <div id="rcbox" hidden><label>ارفع إيصال الدفع<input id="rcfile" type="file" accept="image/*"></label><div id="rcst" role="status" style="margin-bottom:12px"></div></div>
 </div><button class="btn" id="clear" hidden>فضّي الطبق</button> <button class="btn" id="order" hidden>ابعت الطلب</button><p id="ost" role="status"></p></div>
 </section>
@@ -502,11 +503,14 @@ const n=$('cn').value.trim(),p=$('cp').value.trim(),a=$('ca').value.trim();
 if(!n||!p||!a||!method){$('ost').textContent='اكتب اسمك وموبايلك وعنوانك واختار طريقة الدفع';return}
 me.elements.n.value=n;me.elements.p.value=p;me.elements.a.value=a;
 try{localStorage.setItem('me',JSON.stringify(info()))}catch(e){}
+const pref=SMS[method]?latin($('pref').value).replace(/\D/g,''):'';
+if(SMS[method]&&!pref){$('ost').textContent='اكتب الرقم المرجعي للتحويل';return}
 const items=Object.values(cart).map(c=>({name:c.meal?c.name+' ('+c.detail+')':c.name+' '+c.g+' جم',q:c.q,price:c.price}));
 $('order').disabled=true;$('ost').textContent='بنبعت طلبك…';
 try{const no=await nextNo(),at=Date.now();let rc=false;
 if(receipt&&method!==CARD&&method!==COD){try{const u=await custReady;await cdb.doc('receipts/'+u.uid+'_'+at).set({img:receipt});rc=true}catch(e){alert('الإيصال مترفعش، ابعته على الواتساب')}}
-await send(last={no,at,rc,loc,pay:method,items,...bill(items.reduce((t,x)=>t+x.q*x.price,0)),note:$('note').value.trim()});for(const k in cart)delete cart[k];show();saveMine(last);mailOrder(last);receipt='';$('rcfile').value='';$('rcst').textContent='';if(last.pay===CARD)startPay(last.at);$('ost').textContent='طلبك وصل ✓'+(last.no?' | رقم الطلب '+ar(last.no):'')}
+await send(last={no,at,rc,loc,pay:method,pref,items,...bill(items.reduce((t,x)=>t+x.q*x.price,0)),note:$('note').value.trim()});if(last.pref){try{const u=await custReady;await cdb.doc('claims/'+last.pref).set({ref:last.pref,uid:u.uid,at:last.at,method:SMS[last.pay],cents:Math.round(last.total*100)})}catch(e){alert('الرقم المرجعي ده متسجلش (ممكن يكون مستخدم قبل كده)، كلّمنا')}$('pref').value=''}
+for(const k in cart)delete cart[k];show();saveMine(last);mailOrder(last);receipt='';$('rcfile').value='';$('rcst').textContent='';if(last.pay===CARD)startPay(last.at);$('ost').textContent='طلبك وصل ✓'+(last.no?' | رقم الطلب '+ar(last.no):'')}
 catch(e){$('ost').textContent='الطلب متبعتش، كلّمنا بالتليفون'}
 $('order').disabled=false};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -542,8 +546,10 @@ addEventListener('hashchange',admin);admin();
 const CARD='كارت بنكي (أونلاين)',COD='الدفع عند الاستلام';
 let method='',wa='',pays=['InstaPay','فودافون كاش','Telda'].map(name=>({name,num:''}));
 const blank='01X XXXX XXXX';
+const SMS={'InstaPay':'instapay','فودافون كاش':'wallet'};
 function showPay(){
 const box=$('payto'),x=pays.find(y=>y.name===method);box.textContent='';
+$('prefbox').hidden=!SMS[method];
 if(method===COD){box.textContent='هتدفع للمندوب لما الطلب يوصلك';return}
 if(method===CARD){box.textContent='أول ما تبعت الطلب هتتفتحلك صفحة الدفع الآمنة';return}
 if(!x){method='';return}
@@ -716,7 +722,7 @@ fetch('https://formsubmit.co/ajax/'+encodeURIComponent(mailTo),{keepalive:true,m
 _subject:(o.no?'أوردر رقم '+o.no:'أوردر جديد')+' من '+i.n,_template:'table',
 'الاسم':i.n,'الموبايل':i.p,'العنوان':i.a+(o.loc?' | '+locUrl(o.loc):''),'التاريخ':when(o.at),
 'الأصناف':o.items.map(t=>t.name+' × '+t.q+' = '+(t.q*t.price)+' جنيه').join(' | '),
-'التوصيل والملاحظات':extra(o),'الإجمالي':o.total+' جنيه','الدفع':o.pay})}).catch(()=>{});
+'التوصيل والملاحظات':extra(o),'الإجمالي':o.total+' جنيه','الدفع':o.pay+(o.pref?' | مرجع: '+o.pref:'')})}).catch(()=>{});
 }
 try{mine=JSON.parse(localStorage.getItem('orders'))||[]}catch(e){}
 function drawMine(){
