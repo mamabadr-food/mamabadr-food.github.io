@@ -174,14 +174,43 @@ body.newspage #v-home>*:not(#news){display:none!important}body.shop.home.newspag
 .nbox{border-bottom:1px solid #444b5c;margin-bottom:14px;padding-bottom:10px}
 #map{height:260px;border-radius:16px;margin:8px 0;z-index:0;direction:ltr}
 #rcview{max-width:92vw;border:0;border-radius:16px;padding:10px;text-align:center}#rcview img{max-width:100%;max-height:70vh;display:block;margin-bottom:8px}
+.grp{color:#8f96a8;font-size:.8rem;font-weight:700;margin:12px 8px 2px;text-align:right}
+.shead{border-bottom:1px solid #333948;margin-bottom:12px;padding-bottom:8px}.shead b{display:block;font-size:1.3rem}.shead small{color:#9aa0ae}
+.card{border:1px solid #333948;border-radius:12px;padding:12px;margin-bottom:12px}.card h4{color:#f09a30;margin-bottom:8px}
+body.adm #edit>button.btn{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom,0px));width:100%;padding:10px;z-index:3}
+@media(min-width:600px){.card .cols{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}}
+body.adm #v-admin{font-size:.95rem}
+body.adm #v-admin .btn{font-size:.9rem!important;min-height:40px;padding:6px 14px;border-radius:10px;margin:3px 0;line-height:1.3}
+body.adm #v-admin .btn.add{background:none;border:1.5px dashed #f09a30;color:#f09a30;width:100%}
+body.adm #v-admin .btn.del{background:none;border:1.5px solid #e5636b;color:#ff8b92}
+body.adm #v-admin .btn.save{width:100%;min-height:46px;font-size:1rem!important}
+body.adm #v-admin input:not([type=checkbox]):not([type=radio]),body.adm #v-admin select{min-height:42px;width:100%;border:1px solid #444b5c;border-radius:10px;background:#151821;color:#eef0f4;font:inherit;padding:6px 10px;margin:4px 0 10px}
+body.adm #v-admin input[type=file]{padding:6px;font-size:.8rem}
+body.adm #v-admin input[type=checkbox],body.adm #v-admin input[type=radio]{width:20px!important;height:20px;accent-color:#f09a30;vertical-align:middle;margin:0 0 0 8px;display:inline-block}
+body.adm #v-admin h3{font-size:1.05rem;color:#f09a30;margin:16px 0 8px}
+body.adm #v-admin #rows details,body.adm #v-admin #mrows details,body.adm #v-admin #urows details,body.adm #v-admin .cust,body.adm #v-admin .crow,body.adm #v-admin .ord,body.adm #v-admin .prow{background:#1a1e28!important;border:1px solid #333948!important;border-radius:12px!important;padding:12px!important;margin-bottom:10px!important}
+body.adm #v-admin #rows summary,body.adm #v-admin #mrows summary,body.adm #v-admin #urows summary{font-size:1rem;margin:0;font-weight:700}
+body.adm .sz,body.adm .part .sz{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+body.adm .prev{max-height:140px;margin-bottom:6px}
+body.adm #v-admin .crow img{width:64px;height:64px;border-radius:50%;object-fit:cover;display:block;margin-bottom:6px}
+body.adm #v-admin .crow img[hidden]{display:none}
+body.adm .ord{line-height:1.8}body.adm #v-admin .ord .btn,body.adm #v-admin .cust .btn{margin-inline-end:4px}
+body.adm #v-admin .ord select{width:auto;min-width:180px;margin:4px 0}
+body.adm #dlist p,body.adm #drvs p,body.adm #money p,body.adm #nadm p,body.adm #urows .part{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:#1a1e28;border:1px solid #333948;border-radius:12px;padding:10px;margin-bottom:8px}
+body.adm #dlist select{width:auto!important;margin:0!important}
+body.adm .pick{display:flex;align-items:center;min-height:36px}
+body.adm #prep p{border-bottom:1px solid #333948;padding:8px 0}
+#logout{display:none!important}
 .fav{top:3px;left:3px;right:auto;width:26px;height:26px;font-size:1rem;padding:0}
 body.shop #promo{background:none;padding:0;margin:14px -16px}#promo img{display:block;width:100%}
 body.shop .bar{padding:8px 6px calc(8px + env(safe-area-inset-bottom,0px))}
 body.shop .bar a[aria-current]{background:none;color:#fff;border:2px solid #fdf0e4}
 body.shop .bar a[data-v=plate]{background:#fdf0e4;color:#7d0f1d;border-radius:16px}
 </style>
+<style>body.loading{background:#fdf0e4}body.loading>*{visibility:hidden!important}body.loading::after{content:"🍲 ماما بدر بتسخّن الأكل…";position:fixed;inset:0;display:grid;place-items:center;font:700 1.3rem Tahoma,sans-serif;color:#7d0f1d}</style>
 </head>
-<body>
+<body class="loading">
+<script>setTimeout(()=>document.body.classList.remove("loading"),7000)</script>
 <div id="bgimg" aria-hidden="true"></div><div id="bgfade" aria-hidden="true"></div>
 <div class="cloth"></div>
 <div id="shoptop"><a href="#account">👤 حسابي</a><a href="#news" aria-label="الإشعارات">🔔<b class="ncnt" hidden></b></a></div>
@@ -274,6 +303,7 @@ body.shop .bar a[data-v=plate]{background:#fdf0e4;color:#7d0f1d;border-radius:16
 <label>الجملة اللي تحت الاسم<input id="et"></label>
 <label>رقم التليفون<input id="ep" type="tel"></label>
 <label>إيميل استقبال الأوردرات<input id="em" type="email"></label>
+<button type="button" class="btn" id="mailtest">ابعت إيميل تجريبي</button><div id="mailres" role="status" style="margin-bottom:12px"></div>
 <label>رسوم التوصيل (جنيه)<input id="fee" type="number" min="0"></label>
 <label>المطعم فاتح<input id="isopen" type="checkbox" checked></label>
 <label>بيفتح الساعة<input id="from" type="time"></label>
@@ -682,7 +712,7 @@ return await cdb.runTransaction(async t=>{const d=await t.get(ref),n=d.exists?d.
 let mailTo='ahmedelsayedahmedelmahdy0@gmail.com';
 function mailOrder(o){
 const i=info();
-fetch('https://formsubmit.co/ajax/'+encodeURIComponent(mailTo),{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({
+fetch('https://formsubmit.co/ajax/'+encodeURIComponent(mailTo),{keepalive:true,method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({
 _subject:(o.no?'أوردر رقم '+o.no:'أوردر جديد')+' من '+i.n,_template:'table',
 'الاسم':i.n,'الموبايل':i.p,'العنوان':i.a+(o.loc?' | '+locUrl(o.loc):''),'التاريخ':when(o.at),
 'الأصناف':o.items.map(t=>t.name+' × '+t.q+' = '+(t.q*t.price)+' جنيه').join(' | '),
@@ -776,6 +806,7 @@ dishes.forEach(d=>row(d[0],d[1],rawSizes(d),ex(d)));$('mt').value=$('mealsh').te
 ready.then(c=>{
 if(!c)return;
 c.db.doc('menu/main').onSnapshot(s=>{
+setTimeout(()=>document.body.classList.remove('loading'),150);
 if(s.exists)apply(s.data());
 if(s.exists||!s.metadata?.fromCache){if(location.hash==='#admin')fill();else addEventListener('hashchange',()=>{if(location.hash==='#admin')fill()})}
 },()=>{});
@@ -1119,6 +1150,35 @@ sel.onchange=()=>adb.doc('deliveries/'+id).update({cid:sel.value}).catch(()=>$('
 if(!d.done||d.pay!==COD||d.settled){const x=document.createElement('button');x.type='button';x.className='btn';x.textContent=d.done?'امسح':'الغي';x.onclick=()=>cancelDeliv(id,d);p.append(x)}
 w.append(p)});
 if(!all.length)w.textContent='مفيش توصيلات';
+}
+$('mailtest').onclick=async()=>{
+const to=$('em').value.trim(),out=$('mailres');if(!to)return out.textContent='اكتب الإيميل الأول';
+out.textContent='بنبعت…';
+try{const res=await fetch('https://formsubmit.co/ajax/'+encodeURIComponent(to),{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({_subject:'تجربة من ماما بدر',message:'لو وصلتك الرسالة دي يبقى الإيميل شغال'})});
+const d=await res.json();out.textContent='رد الخدمة ('+res.status+'): '+(d.message||JSON.stringify(d))}
+catch(e){out.textContent='مقدرناش نوصل لخدمة الإيميل: '+e.message}
+};
+{
+const plan=[['التشغيل اليومي',[['الطلبات','🧾','كل الأوردرات وحالتها وتأكيد الدفع'],['المطلوب تجهيزه','🍳','كميات المطبخ للطلبات المؤكدة'],['المندوب','🛵','المناديب والتوصيلات والتحصيل']]],
+['المنيو',[['الأصناف والأسعار','🍲','الأوزان والأسعار والصور والعروض'],['الوجبات','🍱','مكونات الوجبات وأسعارها'],['الأقسام','🗂️','أقسام الرئيسية وأصنافها']]],
+['الناس',[['الحسابات','👥','بيانات العملاء وإشعاراتهم'],['المستخدمين','🔐','مين يدخل لوحة التحكم']]],
+['الإعدادات',[['البيانات الأساسية','🏪','بيانات المطعم والتوصيل والمواعيد'],['طرق الدفع والواتساب','💳','أرقام التحويل والواتساب']]]];
+const btns=[...$('side').children],home=btns.find(b=>b.sec===null),exit=btns[btns.length-1];
+const byName=n=>btns.find(b=>b.sec&&b.sec.querySelector('summary').textContent===n);
+$('side').textContent='';home.textContent='📊 نظرة عامة';$('side').append(home);
+plan.forEach(([group,items])=>{const h=document.createElement('div');h.className='grp';h.textContent=group;$('side').append(h);
+items.forEach(([name,icon,desc])=>{const b=byName(name);if(!b)return;b.textContent=icon+' '+name;$('side').append(b);
+const head=document.createElement('div');head.className='shead';head.innerHTML=`<b>${icon} ${name}</b><small>${desc}</small>`;b.sec.querySelector('summary').after(head)})});
+const sep=document.createElement('div');sep.className='grp';sep.textContent='—';exit.textContent='🚪 تسجيل خروج';$('side').append(sep,exit);
+const basic=byName('البيانات الأساسية')?.sec;
+if(basic)[['بيانات المطعم',['en','et','ep']],['التوصيل والمواعيد',['fee','isopen','from','to']],['الدفع والخصومات',['codon','cps']],['إيميل الأوردرات',['em','mailtest','mailres']]].forEach(([title,ids])=>{
+const c=document.createElement('div'),cols=document.createElement('div');c.className='card';cols.className='cols';c.innerHTML=`<h4>${title}</h4>`;
+ids.forEach(id=>{const el=$(id);if(el)cols.append(el.closest('label')||el)});c.append(cols);basic.append(c)});
+}
+{
+const style=()=>document.querySelectorAll('#panel .btn').forEach(b=>{const t=b.textContent;
+b.classList.toggle('del',/امسح|الغي|شيل/.test(t));b.classList.toggle('add',/^ضيف/.test(t));b.classList.toggle('save',/^احفظ/.test(t))});
+new MutationObserver(style).observe($('panel'),{childList:true,subtree:true,characterData:true});style();
 }
 </script>
 <dialog id="contact"></dialog>
